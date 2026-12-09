@@ -1,155 +1,59 @@
-# 📧 Serviço de Notificação (Notification Service)
+# Agendador de Tarefas: serviço de notificação
 
-O **"Carteiro" do ecossistema**.\
-Um microsserviço leve e stateless focado exclusivamente em converter
-dados brutos em comunicações visuais elegantes e enviá-las via SMTP.
+Microsserviço que envia os lembretes por e-mail do [Agendador de Tarefas](https://github.com/vsalescode/bff-agendador-tarefas). Recebe os dados da tarefa, monta um e-mail em HTML com Thymeleaf e envia por SMTP.
 
-------------------------------------------------------------------------
+## Funcionalidades
 
-## 🚀 Visão Geral
+- Envio de e-mail em HTML a partir de um template Thymeleaf
+- Remetente e nome do remetente configuráveis
+- SMTP com autenticação e STARTTLS, com timeouts de conexão, leitura e escrita
 
-Diferente dos outros serviços, este componente **não possui banco de
-dados**.\
-Ele atua como um **Worker passivo**, aguardando requisições HTTP
-contendo dados de tarefas, processando essas informações dentro de um
-template HTML responsivo e realizando o envio do e-mail.
+## Tecnologias
 
-------------------------------------------------------------------------
+Java 17, Spring Boot 4, Spring Mail, Thymeleaf, Lombok e Gradle.
 
-## ✅ Principais Funcionalidades
+## Rodando localmente
 
--   **Renderização Server-Side:** Uso do Thymeleaf para injetar dados
-    dinâmicos em templates HTML.
--   **E-mails Responsivos:** Template `notificacao.html` com CSS inline
-    compatível com Gmail, Outlook e Apple Mail.
--   **Integração SMTP:** Compatível com Gmail, AWS SES, SendGrid e
-    outros provedores.
--   **Tratamento de Erros:** Captura falhas de envio e retorna exceções
-    tratadas.
+Pré-requisitos: Java 17 e uma conta SMTP. No Gmail, use uma [senha de app](https://support.google.com/accounts/answer/185833).
 
-------------------------------------------------------------------------
-
-## 🛠️ Tecnologias Utilizadas
-
--   Java 17
--   Spring Boot 3
--   Spring Boot Starter Mail (JavaMailSender)
--   Thymeleaf
--   Lombok
-
-------------------------------------------------------------------------
-
-## ⚙️ Configuração SMTP
-
-O serviço roda na porta **8082**.
-
-Configure o arquivo:
-
-    src/main/resources/application.yaml
-
-### Exemplo de Configuração (Gmail)
-
-> ⚠️ Utilize **Senha de App** e nunca sua senha normal.
-
-``` yaml
-server:
-  port: 8082
-
-spring:
-  mail:
-    host: smtp.gmail.com
-    port: 587
-    username: seu-email@gmail.com
-    password: sua-senha-de-app
-    protocol: smtp
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
-            required: true
-          connectiontimeout: 5000
-          timeout: 3000
-          writetimeout: 5000
-
-envio:
-  email:
-    remetente: seu-email@gmail.com
-    nomeRemetente: Sistema de Tarefas
+```powershell
+git clone https://github.com/vsalescode/notificacao.git
+cd notificacao
+.\gradlew.bat bootRun
 ```
 
-------------------------------------------------------------------------
+Configure em `src/main/resources/application.yaml` o servidor SMTP (`spring.mail`) e o remetente (`envio.email`). O serviço sobe na porta `8082`.
 
-## 🔌 Endpoint
+## Uso
 
-### 📤 Enviar E-mail de Notificação
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/email` | Envia o lembrete da tarefa para `emailUsuario` |
 
-**POST** `/email`
-
-### Corpo da Requisição
-
-``` json
-{
-  "id": "65b2f...a1b2",
-  "nomeTarefa": "Reunião de Arquitetura",
-  "descricao": "Discutir a implementação do padrão Saga.",
-  "emailUsuario": "destinatario@exemplo.com",
-  "dataEvento": "30-01-2026 14:00:00",
+```powershell
+Invoke-RestMethod -Method Post http://localhost:8082/email -ContentType 'application/json' -Body '{
+  "id": "6612f0c2a1b2c3d4e5f60718",
+  "nomeTarefa": "Reunião",
+  "descricao": "Revisar sprint",
+  "emailUsuario": "ana@exemplo.com",
+  "dataEvento": "20-12-2026 14:30:00",
   "statusNotificacaoEnum": "PENDENTE"
-}
+}'
 ```
 
-### Respostas
+O template fica em `src/main/resources/templates/notificacao.html` e recebe `nomeTarefa`, `descricao`, `dataEvento`, `statusNotificacaoEnum`, `emailUsuario` e `id`.
 
--   **200 OK** → E-mail enviado com sucesso
--   **500 Internal Server Error** → Falha SMTP ou erro de template
+## Testes
 
-------------------------------------------------------------------------
+Ainda não há testes automatizados. O CI no GitHub Actions compila o projeto em cada pull request para a `master`.
 
-## 🎨 Template HTML
+## Decisões de projeto
 
-Arquivo:
+- **Serviço isolado para e-mail:** trocar o provedor ou o canal (por exemplo, SMS) não afeta os outros serviços.
+- **Template fora do código:** o HTML do e-mail fica em um arquivo Thymeleaf e pode mudar sem mexer em Java.
 
-    src/main/resources/templates/notificacao.html
+## Limitações e próximos passos
 
-### Variáveis Thymeleaf
-
-  Variável                     Descrição
-  ---------------------------- ---------------------------------
-  `${nomeTarefa}`              Título da tarefa
-  `${dataEvento}`              Data e hora formatada
-  `${descricao}`               Detalhes da tarefa
-  `${statusNotificacaoEnum}`   Define a cor da badge de status
-
-O layout utiliza um **card centralizado**, sombras suaves e tipografia
-moderna (Helvetica/Arial) para manter aparência profissional.
-
-------------------------------------------------------------------------
-
-## ▶️ Como Executar
-
-### Pré-requisitos
-
--   Java 17+
--   Maven
-
-### Executar
-
-``` bash
-mvn spring-boot:run
-```
-
-O serviço ficará disponível em:
-
-    http://localhost:8082
-
-------------------------------------------------------------------------
-
-## 👨‍💻 Autor
-
-Desenvolvido por **João Victor**
-
-🔗 [LinkedIn](https://www.linkedin.com/in/vsalescode/)
-🌐 [Portfólio](https://portfolio-vsalescode.vercel.app/)
-
+- Testes automatizados, com um servidor SMTP falso
+- Credenciais do SMTP vindas de variáveis de ambiente
+- Consumir uma fila de mensagens em vez de receber chamadas HTTP síncronas
