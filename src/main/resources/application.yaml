@@ -1,9 +1,9 @@
 spring:
   mail:
-    host: smtp.gmail.com
+    host: ${MAIL_HOST:smtp.gmail.com}
     port: 587
-    username: email@example.com
-    password: senha-google-apps
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     protocol: smtp
     properties:
       mail:
@@ -21,7 +21,7 @@ thymeleaf:
 
 envio:
   email:
-    remetente: email@example.com
+    remetente: ${MAIL_REMETENTE:}
     nomeRemetente: Sistema de Notificações
 
 server:
