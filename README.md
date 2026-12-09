@@ -22,7 +22,21 @@ cd notificacao
 .\gradlew.bat bootRun
 ```
 
-Configure em `src/main/resources/application.yaml` o servidor SMTP (`spring.mail`) e o remetente (`envio.email`). O serviço sobe na porta `8082`.
+O serviço sobe na porta `8082`. O SMTP é configurado por variáveis de ambiente:
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `MAIL_HOST` | `smtp.gmail.com` | Servidor SMTP |
+| `MAIL_USERNAME` | vazio | Conta que envia os e-mails |
+| `MAIL_PASSWORD` | vazio | Senha da conta (no Gmail, a senha de app) |
+| `MAIL_REMETENTE` | vazio | Endereço que aparece como remetente |
+
+```powershell
+$env:MAIL_USERNAME = "voce@gmail.com"
+$env:MAIL_PASSWORD = "sua-senha-de-app"
+$env:MAIL_REMETENTE = "voce@gmail.com"
+.\gradlew.bat bootRun
+```
 
 ## Uso
 
@@ -55,5 +69,4 @@ Ainda não há testes automatizados. O CI no GitHub Actions compila o projeto em
 ## Limitações e próximos passos
 
 - Testes automatizados, com um servidor SMTP falso
-- Credenciais do SMTP vindas de variáveis de ambiente
 - Consumir uma fila de mensagens em vez de receber chamadas HTTP síncronas
